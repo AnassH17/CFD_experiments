@@ -32,3 +32,15 @@ class LineGrid:
     @property
     def centers(self):
         return self.left + (np.arange(self.cells) + 0.5) * self.dx
+
+
+def cell_averages(grid, profile, *, quadrature=4):
+    """Average a vectorized smooth profile in each cell with Gauss quadrature."""
+    if not isinstance(quadrature, Integral) or quadrature < 1:
+        raise ValueError("quadrature must be a positive integer")
+    nodes, weights = np.polynomial.legendre.leggauss(quadrature)
+    samples = grid.centers[:, None] + grid.dx * nodes / 2
+    values = np.broadcast_to(np.asarray(profile(samples), dtype=float), samples.shape)
+    if not np.isfinite(values).all():
+        raise ValueError("profile must be finite")
+    return (values @ weights) / 2
