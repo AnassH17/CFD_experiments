@@ -15,3 +15,24 @@ def test_quadrature_recovers_exact_cubic_cell_averages_on_offset_grid():
 def test_line_grid_rejects_invalid_domains(args):
     with pytest.raises(ValueError):
         LineGrid(*args)
+
+
+def test_periodic_flux_difference_preserves_the_global_balance():
+    from cfd_python.advanced.fv import flux_divergence, ghost_cells
+
+    state = np.array([3, -1, 2, 4])
+    periodic = ghost_cells(state, "periodic")
+    flux = periodic[:-1]
+    assert flux_divergence(flux, 0.25).sum() == 0
+    np.testing.assert_array_equal(periodic, [4, 3, -1, 2, 4, 3])
+
+
+def test_wall_ghosts_reverse_momentum_only():
+    from cfd_python.advanced.fv import ghost_cells
+
+    q = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+    wall = ghost_cells(q, "wall", odd_component=1)
+    np.testing.assert_array_equal(wall[:, 0], [1, -4, 7])
+    np.testing.assert_array_equal(wall[:, -1], [3, -6, 9])
+    np.testing.assert_array_equal(wall[:, 1:-1], q)
+    np.testing.assert_array_equal(ghost_cells(q, "outflow")[:, 0], q[:, 0])
