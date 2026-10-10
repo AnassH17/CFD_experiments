@@ -42,3 +42,25 @@ def test_zero_duration_returns_an_independent_copy():
     result = transport.advection_1d(initial, 0.25, 0)
     np.testing.assert_array_equal(result, initial)
     assert not np.shares_memory(result, initial)
+
+
+def test_diffusion_damps_a_fourier_mode_at_the_expected_rate():
+    n = 120
+    x = np.arange(n) / n
+    diffusivity, duration = 0.02, 0.3
+    initial = 2 + np.sin(2 * np.pi * x)
+    result = transport.diffusion_1d(initial, 1 / n, duration, diffusivity)
+    exact = 2 + np.exp(-diffusivity * (2 * np.pi)**2 * duration) * np.sin(2 * np.pi * x)
+    np.testing.assert_allclose(result, exact, atol=1e-4)
+    assert result.mean() == pytest.approx(2)
+
+
+def test_diffusion_refines_at_second_order_with_a_diffusive_time_step():
+    def error(n):
+        x = np.arange(n) / n
+        initial = np.sin(2 * np.pi * x)
+        result = transport.diffusion_1d(initial, 1 / n, 0.1, 0.05)
+        exact = initial * np.exp(-0.05 * (2 * np.pi)**2 * 0.1)
+        return np.linalg.norm(result - exact) / np.sqrt(n)
+
+    assert error(20) / error(40) > 3.8

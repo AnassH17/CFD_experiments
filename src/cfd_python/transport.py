@@ -57,3 +57,20 @@ def advection_1d(initial, dx, duration, speed=1.0, *, cfl=0.8):
         lambda q: abs(speed) / dx,
         lambda q: -_upwind(q, speed, dx, 0),
     )
+
+
+def _second_difference(field, spacing, axis):
+    return (
+        np.roll(field, 1, axis=axis) - 2 * field + np.roll(field, -1, axis=axis)
+    ) / spacing**2
+
+
+def diffusion_1d(initial, dx, duration, diffusivity=0.05, *, cfl=0.8):
+    """Solve q_t = diffusivity q_xx with a centered second difference."""
+    _positive(dx, "dx")
+    _nonnegative(diffusivity, "diffusivity")
+    return _advance(
+        _field(initial, 1), duration, cfl,
+        lambda q: 2 * diffusivity / dx**2,
+        lambda q: diffusivity * _second_difference(q, dx, 0),
+    )
