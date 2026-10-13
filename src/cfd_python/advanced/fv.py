@@ -36,3 +36,31 @@ def burgers_flux(left, right):
     expansion = np.where(left >= 0, flux_left, np.where(right <= 0, flux_right, 0))
     compression = np.where(left + right >= 0, flux_left, flux_right)
     return np.where(left <= right, expansion, compression)
+
+
+def minmod(*differences):
+    """Choose the smallest magnitude for slopes that agree in sign."""
+    values = np.stack(np.broadcast_arrays(*differences))
+    return np.where(
+        (values > 0).all(axis=0), values.min(axis=0),
+        np.where((values < 0).all(axis=0), values.max(axis=0), 0),
+    )
+
+
+def reconstruct(padded, boundary, limiter):
+    """Return left and right interface traces from padded scalar averages."""
+    if limiter == "constant":
+        return padded[..., :-1], padded[..., 1:]
+    back = padded[..., 1:-1] - padded[..., :-2]
+    forward = padded[..., 2:] - padded[..., 1:-1]
+    if limiter == "minmod":
+        slope = minmod(back, forward)
+    elif limiter == "mc":
+        slope = minmod(2 * back, (back + forward) / 2, 2 * forward)
+    else:
+        raise ValueError("limiter must be constant, minmod, or mc")
+    slope = ghost_cells(slope, boundary)
+    return (
+        padded[..., :-1] + slope[..., :-1] / 2,
+        padded[..., 1:] - slope[..., 1:] / 2,
+    )
