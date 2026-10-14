@@ -74,3 +74,25 @@ def diffusion_1d(initial, dx, duration, diffusivity=0.05, *, cfl=0.8):
         lambda q: 2 * diffusivity / dx**2,
         lambda q: diffusivity * _second_difference(q, dx, 0),
     )
+
+
+def _burgers_flux(field):
+    right = np.roll(field, -1)
+    signal_speed = np.maximum(np.abs(field), np.abs(right))
+    return 0.25 * (field**2 + right**2) - 0.5 * signal_speed * (right - field)
+
+
+def burgers_1d(initial, dx, duration, viscosity=0.0, *, cfl=0.8):
+    """Solve q_t + (q²/2)_x = viscosity q_xx with conservative Rusanov flux."""
+    _positive(dx, "dx")
+    _nonnegative(viscosity, "viscosity")
+
+    def tendency(q):
+        flux = _burgers_flux(q)
+        return -(flux - np.roll(flux, 1)) / dx + viscosity * _second_difference(q, dx, 0)
+
+    return _advance(
+        _field(initial, 1), duration, cfl,
+        lambda q: np.max(np.abs(q)) / dx + 2 * viscosity / dx**2,
+        tendency,
+    )
