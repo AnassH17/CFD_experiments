@@ -36,3 +36,12 @@ def test_wall_ghosts_reverse_momentum_only():
     np.testing.assert_array_equal(wall[:, -1], [3, -6, 9])
     np.testing.assert_array_equal(wall[:, 1:-1], q)
     np.testing.assert_array_equal(ghost_cells(q, "outflow")[:, 0], q[:, 0])
+
+
+def test_hll_reduces_to_the_upstream_flux_in_supersonic_regions():
+    from cfd_python.advanced.fv import hll_flux
+
+    left = np.array([3.0, 4.0, 5.0])
+    right = np.array([2.0, 1.0, 0.0])
+    result = hll_flux(left, right, 2 * left, 2 * right, [1, -3, 0], [3, -1, 0])
+    np.testing.assert_array_equal(result, [6, 2, 0])
