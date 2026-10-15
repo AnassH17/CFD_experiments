@@ -64,3 +64,17 @@ def reconstruct(padded, boundary, limiter):
         padded[..., :-1] + slope[..., :-1] / 2,
         padded[..., 1:] - slope[..., 1:] / 2,
     )
+
+
+def rusanov_flux(left, right, flux_left, flux_right, max_speed):
+    """Combine the average physical flux with local Lax–Friedrichs dissipation."""
+    return (flux_left + flux_right - max_speed * (right - left)) / 2
+
+
+def hll_flux(left, right, flux_left, flux_right, lower, upper):
+    """Compute an HLL flux from estimates of the fastest left and right waves."""
+    lower = np.minimum(lower, 0)
+    upper = np.maximum(upper, 0)
+    numerator = upper * flux_left - lower * flux_right + lower * upper * (right - left)
+    width = upper - lower
+    return np.divide(numerator, width, out=np.zeros_like(numerator), where=width > 0)
