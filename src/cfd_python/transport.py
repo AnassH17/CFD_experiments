@@ -96,3 +96,21 @@ def burgers_1d(initial, dx, duration, viscosity=0.0, *, cfl=0.8):
         lambda q: np.max(np.abs(q)) / dx + 2 * viscosity / dx**2,
         tendency,
     )
+
+
+def _advection_tendency(field, u, v, dx, dy):
+    return -_upwind(field, u, dx, -1) - _upwind(field, v, dy, -2)
+
+
+def advection_2d(initial, dx, dy, duration, velocity=(1.0, 0.5), *, cfl=0.8):
+    """Translate a scalar on a periodic grid with storage order [y, x]."""
+    _positive(dx, "dx")
+    _positive(dy, "dy")
+    u, v = velocity
+    if not math.isfinite(u) or not math.isfinite(v):
+        raise ValueError("velocity components must be finite")
+    return _advance(
+        _field(initial, 2), duration, cfl,
+        lambda q: abs(u) / dx + abs(v) / dy,
+        lambda q: _advection_tendency(q, u, v, dx, dy),
+    )
