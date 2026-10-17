@@ -4,6 +4,8 @@ from math import isfinite
 
 import numpy as np
 
+from .fv import hll_flux, rusanov_flux
+
 
 def _check_gamma(gamma):
     if not isfinite(gamma) or gamma <= 1:
@@ -46,3 +48,26 @@ def physical_flux(state, gamma=1.4):
     """Return the physical Euler flux in the conserved variables."""
     _, u, pressure = primitive(state, gamma)
     return _flux(state, u, pressure)
+
+
+def _wave_data(left, right, gamma):
+    rho_l, u_l, p_l = primitive(left, gamma)
+    rho_r, u_r, p_r = primitive(right, gamma)
+    a_l = sound_speed(rho_l, p_l, gamma)
+    a_r = sound_speed(rho_r, p_r, gamma)
+    lower = np.minimum(u_l - a_l, u_r - a_r)
+    upper = np.maximum(u_l + a_l, u_r + a_r)
+    return (rho_l, u_l, p_l), (rho_r, u_r, p_r), lower, upper
+
+
+def interface_flux(left, right, *, gamma=1.4, method="hll"):
+    """Approximate the intercell Euler flux from the two input states."""
+    data_l, data_r, lower, upper = _wave_data(left, right, gamma)
+    flux_l = _flux(left, data_l[1], data_l[2])
+    flux_r = _flux(right, data_r[1], data_r[2])
+    if method == "hll":
+        return hll_flux(left, right, flux_l, flux_r, lower, upper)
+    if method == "rusanov":
+        speed = np.maximum(np.abs(lower), np.abs(upper))
+        return rusanov_flux(left, right, flux_l, flux_r, speed)
+    raise ValueError("method must be hll or rusanov")
