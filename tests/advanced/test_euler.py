@@ -22,3 +22,11 @@ def test_gas_at_rest_has_only_a_pressure_momentum_flux():
 def test_primitive_rejects_nonphysical_temperature_or_density(state):
     with pytest.raises(ValueError):
         primitive(state)
+
+
+@pytest.mark.parametrize("method", ["hll", "rusanov"])
+def test_numerical_euler_flux_is_consistent_for_equal_states(method):
+    from cfd_python.advanced.euler import interface_flux
+
+    q = conserved([1, 2], [-3, 2], [1, 4])
+    np.testing.assert_allclose(interface_flux(q, q, method=method), physical_flux(q))
