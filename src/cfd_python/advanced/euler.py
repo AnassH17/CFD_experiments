@@ -4,7 +4,8 @@ from math import isfinite
 
 import numpy as np
 
-from .fv import hll_flux, rusanov_flux
+from .explicit import forward_euler, integrate
+from .fv import flux_divergence, ghost_cells, hll_flux, rusanov_flux
 
 
 def _check_gamma(gamma):
@@ -71,3 +72,26 @@ def interface_flux(left, right, *, gamma=1.4, method="hll"):
         speed = np.maximum(np.abs(lower), np.abs(upper))
         return rusanov_flux(left, right, flux_l, flux_r, speed)
     raise ValueError("method must be hll or rusanov")
+
+
+def solve(grid, initial, duration, *, gamma=1.4, cfl=0.45, boundary="outflow", method="hll"):
+    """Evolve gas cell averages with first-order interface states."""
+    initial = np.asarray(initial, dtype=float)
+    if initial.shape != (3, grid.cells):
+        raise ValueError("expected three conserved components per cell")
+    primitive(initial, gamma)
+    if cfl > 0.5:
+        raise ValueError("use cfl <= 0.5 for Euler")
+    if boundary not in ("outflow", "periodic", "wall") or method not in ("hll", "rusanov"):
+        raise ValueError("unsupported Euler boundary or flux method")
+
+    def rate(q):
+        rho, u, p = primitive(q, gamma)
+        return np.max(np.abs(u) + sound_speed(rho, p, gamma)) / grid.dx
+
+    def tendency(q):
+        padded = ghost_cells(q, boundary, odd_component=1)
+        flux = interface_flux(padded[:, :-1], padded[:, 1:], gamma=gamma, method=method)
+        return -flux_divergence(flux, grid.dx)
+
+    return integrate(initial, duration, cfl, rate, tendency, forward_euler)
