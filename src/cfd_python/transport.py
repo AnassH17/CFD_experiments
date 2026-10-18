@@ -114,3 +114,19 @@ def advection_2d(initial, dx, dy, duration, velocity=(1.0, 0.5), *, cfl=0.8):
         lambda q: abs(u) / dx + abs(v) / dy,
         lambda q: _advection_tendency(q, u, v, dx, dy),
     )
+
+
+def _laplacian(field, dx, dy):
+    return _second_difference(field, dx, -1) + _second_difference(field, dy, -2)
+
+
+def diffusion_2d(initial, dx, dy, duration, diffusivity=0.05, *, cfl=0.8):
+    """Diffuse a periodic scalar with a centered five-point Laplacian."""
+    _positive(dx, "dx")
+    _positive(dy, "dy")
+    _nonnegative(diffusivity, "diffusivity")
+    return _advance(
+        _field(initial, 2), duration, cfl,
+        lambda q: 2 * diffusivity * (1 / dx**2 + 1 / dy**2),
+        lambda q: diffusivity * _laplacian(q, dx, dy),
+    )
