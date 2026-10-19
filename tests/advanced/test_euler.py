@@ -30,3 +30,27 @@ def test_numerical_euler_flux_is_consistent_for_equal_states(method):
 
     q = conserved([1, 2], [-3, 2], [1, 4])
     np.testing.assert_allclose(interface_flux(q, q, method=method), physical_flux(q))
+
+
+def test_periodic_euler_contact_preserves_conserved_integrals():
+    from cfd_python.advanced.euler import solve
+    from cfd_python.advanced.grid import LineGrid
+
+    grid = LineGrid(64)
+    initial = conserved(1.5 + 0.3 * np.sin(2 * np.pi * grid.centers), 0.4, 1)
+    result = solve(grid, initial, 0.35, boundary="periodic").values
+    np.testing.assert_allclose(result.sum(axis=1), initial.sum(axis=1), atol=1e-12)
+    _, u, p = primitive(result)
+    np.testing.assert_allclose(u, 0.4, atol=1e-13)
+    np.testing.assert_allclose(p, 1, atol=1e-13)
+
+
+def test_sealed_euler_tube_conserves_mass_and_total_energy():
+    from cfd_python.advanced.euler import solve
+    from cfd_python.advanced.grid import LineGrid
+
+    grid = LineGrid(30)
+    initial = conserved(np.ones(grid.cells), 0.25, 1)
+    result = solve(grid, initial, 0.12, boundary="wall").values
+    np.testing.assert_allclose(result[[0, 2]].sum(axis=1), initial[[0, 2]].sum(axis=1))
+    assert abs(result[1].sum()) < abs(initial[1].sum())
