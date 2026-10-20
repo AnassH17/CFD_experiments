@@ -54,3 +54,22 @@ def test_sealed_euler_tube_conserves_mass_and_total_energy():
     result = solve(grid, initial, 0.12, boundary="wall").values
     np.testing.assert_allclose(result[[0, 2]].sum(axis=1), initial[[0, 2]].sum(axis=1))
     assert abs(result[1].sum()) < abs(initial[1].sum())
+
+
+@pytest.mark.parametrize("method", ["hll", "rusanov"])
+def test_sod_density_agrees_with_exact_profile_and_boundary_budget(method):
+    from cfd_python.advanced.euler import solve
+    from cfd_python.advanced.grid import LineGrid
+    from cfd_python.advanced.riemann import sample
+
+    grid = LineGrid(240, -0.5, 0.5)
+    x = grid.centers
+    initial = conserved(np.where(x < 0, 1, 0.125), np.zeros_like(x), np.where(x < 0, 1, 0.1))
+    duration = 0.16
+    result = solve(grid, initial, duration, method=method).values
+    exact = sample((1, 0, 1), (0.125, 0, 0.1), x / duration)
+    density, _, pressure = primitive(result)
+    assert np.mean(np.abs(density - exact[0])) < 0.019
+    assert np.min(pressure) > 0
+    change = (result - initial).sum(axis=1) * grid.dx
+    np.testing.assert_allclose(change, [0, duration * 0.9, 0], atol=2e-8)
