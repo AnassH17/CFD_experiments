@@ -130,3 +130,30 @@ def diffusion_2d(initial, dx, dy, duration, diffusivity=0.05, *, cfl=0.8):
         lambda q: 2 * diffusivity * (1 / dx**2 + 1 / dy**2),
         lambda q: diffusivity * _laplacian(q, dx, dy),
     )
+
+
+def burgers_2d(u_initial, v_initial, dx, dy, duration, viscosity=0.0, *, cfl=0.8):
+    """Solve the coupled 2D Burgers system in advective form on a periodic grid."""
+    _positive(dx, "dx")
+    _positive(dy, "dy")
+    _nonnegative(viscosity, "viscosity")
+    u = _field(u_initial, 2)
+    v = _field(v_initial, 2)
+    if u.shape != v.shape:
+        raise ValueError("u and v must share the same grid")
+    state = np.stack((u, v))
+    diffusion_rate = 2 * viscosity * (1 / dx**2 + 1 / dy**2)
+
+    def rate(velocity):
+        u, v = velocity
+        return np.max(np.abs(u)) / dx + np.max(np.abs(v)) / dy + diffusion_rate
+
+    def tendency(velocity):
+        u, v = velocity
+        return (
+            _advection_tendency(velocity, u, v, dx, dy)
+            + viscosity * _laplacian(velocity, dx, dy)
+        )
+
+    u, v = _advance(state, duration, cfl, rate, tendency)
+    return u, v
