@@ -23,3 +23,25 @@ def test_symmetric_collision_increases_pressure_and_stops_the_center():
 def test_exact_sampler_reports_vacuum_formation():
     with pytest.raises(ValueError, match="nonvacuum"):
         star_state((1, -10, 1), (1, 10, 1))
+
+
+def test_sod_samples_far_states_and_both_contact_densities():
+    from cfd_python.advanced.riemann import sample
+
+    points = [-3.0, -0.5, 0.1, 1.1, 2.5]
+    rho, u, p = sample(SOD_LEFT, SOD_RIGHT, points)
+    np.testing.assert_allclose([rho[0], u[0], p[0]], SOD_LEFT)
+    np.testing.assert_allclose([rho[-1], u[-1], p[-1]], SOD_RIGHT)
+    assert 0.426 < rho[2] < 0.427
+    assert 0.265 < rho[3] < 0.266
+    assert rho[2] < rho[1] < rho[0]
+    assert p[2] == pytest.approx(p[3])
+
+
+def test_reversing_the_tube_reflects_the_exact_solution():
+    from cfd_python.advanced.riemann import sample
+
+    xi = np.linspace(-2, 2, 20)
+    forward = sample(SOD_LEFT, SOD_RIGHT, xi)
+    reverse = sample(SOD_RIGHT, SOD_LEFT, -xi)
+    np.testing.assert_allclose(reverse, forward * np.array([1, -1, 1])[:, None], atol=1e-13)
