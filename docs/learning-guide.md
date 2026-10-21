@@ -42,3 +42,41 @@ rates.
 
 **Try it.** Double the grid resolution at fixed viscosity. Compare that change
 with doubling the viscosity at fixed resolution.
+
+## 05 · Linear advection in 2D
+
+For $q_t + u q_x + v q_y = 0$ at constant velocity, the reference profile is
+translated by $(ut, vt)$. Array indexing is `q[y, x]`. The sum
+$\Delta t(|u|/\Delta x + |v|/\Delta y)$ controls stability.
+
+**Try it.** Use a negative vertical speed and compare the numerical contours
+to the exact translation on a rectangular grid.
+
+## 06 · Nonlinear convection in 2D
+
+For smooth coupled Burgers flow, the components $u$ and $v$ both set the
+local advecting velocity. The code applies upwind derivatives to
+$(u\partial_x + v\partial_y)$ in each component equation. The advective
+form here teaches smooth coupled transport. Use the conservative 1D example
+to study shock speeds.
+
+**Try it.** Make $u$ constant and let $v$ depend on $x$ only. The $v$ field
+should follow an ordinary one-dimensional translation.
+
+## 07 · Diffusion in 2D
+
+The five-point Laplacian adds the centered second differences in both
+directions. The explicit bound is
+$2\nu\Delta t(1/\Delta x^2 + 1/\Delta y^2) \le 1$.
+
+**Try it.** Fix the physical domain and double only the number of $y$ samples.
+Predict how the time step changes and compare field errors.
+
+## 08 · Viscous Burgers in 2D
+
+Viscosity adds the five-point Laplacian to each velocity equation.
+Compare the viscous and inviscid solutions from the same periodic initial
+condition before steep gradients become under-resolved.
+
+**Try it.** Increase the viscosity and measure the peak-to-peak change in
+each component. Repeat on a finer grid to see the effect of upwind smearing.
