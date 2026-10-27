@@ -4,6 +4,8 @@ from math import isfinite
 
 import numpy as np
 
+from .fv import hll_flux
+
 
 def _check_gravity(gravity):
     if not isfinite(gravity) or gravity <= 0:
@@ -37,3 +39,19 @@ def physical_flux(state, gravity=9.81):
     """Return the discharge and hydrostatic-plus-advective momentum flux."""
     _check_gravity(gravity)
     return _flux(state, *primitive(state), gravity)
+
+
+def interface_flux(left, right, gravity=9.81):
+    """HLL flux using dry-bed front speeds at wet–dry interfaces."""
+    _check_gravity(gravity)
+    h_l, u_l = primitive(left)
+    h_r, u_r = primitive(right)
+    c_l, c_r = np.sqrt(gravity * h_l), np.sqrt(gravity * h_r)
+    lower = np.minimum(u_l - c_l, u_r - c_r)
+    upper = np.maximum(u_l + c_l, u_r + c_r)
+    lower = np.where(h_l == 0, u_r - 2 * c_r, lower)
+    upper = np.where(h_r == 0, u_l + 2 * c_l, upper)
+    return hll_flux(
+        left, right, _flux(left, h_l, u_l, gravity), _flux(right, h_r, u_r, gravity),
+        lower, upper,
+    )
