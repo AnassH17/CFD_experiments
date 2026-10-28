@@ -17,3 +17,13 @@ def test_shallow_state_rejects_negative_depth_and_dry_discharge():
         shallow.primitive([-1, 0])
     with pytest.raises(ValueError, match="zero discharge"):
         shallow.primitive([0, 1])
+
+
+def test_wet_dry_flux_obeys_reflection_and_all_dry_flux_is_zero():
+    water = shallow.conservative(1.0, 0.4)
+    dry = shallow.conservative(0.0, 0.0)
+    forward = shallow.interface_flux(water, dry, gravity=1)
+    reverse = shallow.interface_flux(dry, water * [1, -1], gravity=1)
+    assert forward[0] > 0
+    np.testing.assert_allclose(reverse, forward * [-1, 1])
+    np.testing.assert_array_equal(shallow.interface_flux(dry, dry), 0)
