@@ -4,7 +4,8 @@ from math import isfinite
 
 import numpy as np
 
-from .fv import hll_flux
+from .explicit import forward_euler, integrate
+from .fv import flux_divergence, ghost_cells, hll_flux
 
 
 def _check_gravity(gravity):
@@ -55,3 +56,29 @@ def interface_flux(left, right, gravity=9.81):
         left, right, _flux(left, h_l, u_l, gravity), _flux(right, h_r, u_r, gravity),
         lower, upper,
     )
+
+
+def solve(grid, initial, duration, *, gravity=9.81, boundary="wall", cfl=0.45):
+    """Evolve shallow-water cell averages over a flat bed."""
+    _check_gravity(gravity)
+    initial = np.asarray(initial, dtype=float)
+    if initial.shape != (2, grid.cells):
+        raise ValueError("expected depth and discharge for each grid cell")
+    primitive(initial)
+    if cfl > 0.5:
+        raise ValueError("use cfl <= 0.5 for shallow water")
+    if boundary not in ("wall", "outflow", "periodic"):
+        raise ValueError("unsupported shallow-water boundary")
+
+    def rate(q):
+        h, u = primitive(q)
+        return np.max(np.abs(u) + 2 * np.sqrt(gravity * h)) / grid.dx
+
+    def tendency(q):
+        padded = ghost_cells(q, boundary, odd_component=1)
+        flux = interface_flux(padded[:, :-1], padded[:, 1:], gravity)
+        return -flux_divergence(flux, grid.dx)
+
+    result = integrate(initial, duration, cfl, rate, tendency, forward_euler)
+    primitive(result.values)
+    return result
