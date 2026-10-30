@@ -27,3 +27,16 @@ def test_wet_dry_flux_obeys_reflection_and_all_dry_flux_is_zero():
     assert forward[0] > 0
     np.testing.assert_allclose(reverse, forward * [-1, 1])
     np.testing.assert_array_equal(shallow.interface_flux(dry, dry), 0)
+
+
+def test_dam_break_wets_dry_cells_and_balances_mass_in_sealed_tank():
+    from cfd_python.advanced.grid import LineGrid
+
+    grid = LineGrid(220, -1, 1)
+    depth = np.where(grid.centers < 0, 1.0, 0)
+    state = shallow.conservative(depth, 0)
+    result = shallow.solve(grid, state, 0.2, gravity=1).values
+    h, _ = shallow.primitive(result)
+    assert h.min() >= 0
+    assert h[(grid.centers > 0) & (grid.centers < 0.23)].min() > 0.02
+    assert grid.dx * h.sum() == pytest.approx(grid.dx * depth.sum(), abs=2e-14)
