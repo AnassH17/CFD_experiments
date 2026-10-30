@@ -58,6 +58,21 @@ def interface_flux(left, right, gravity=9.81):
     )
 
 
+def hydrostatic_flux(left, right, bed_left, bed_right, gravity=9.81):
+    """Return pressure-corrected fluxes for the cells on the two sides."""
+    h_l, u_l = primitive(left)
+    h_r, u_r = primitive(right)
+    crest = np.maximum(bed_left, bed_right)
+    h_face_l = np.maximum(0, h_l - (crest - bed_left))
+    h_face_r = np.maximum(0, h_r - (crest - bed_right))
+    flux = interface_flux(conservative(h_face_l, u_l), conservative(h_face_r, u_r), gravity)
+    left_flux = flux.copy()
+    right_flux = flux.copy()
+    left_flux[1] += gravity * (h_l**2 - h_face_l**2) / 2
+    right_flux[1] += gravity * (h_r**2 - h_face_r**2) / 2
+    return left_flux, right_flux
+
+
 def solve(grid, initial, duration, *, gravity=9.81, boundary="wall", cfl=0.45):
     """Evolve shallow-water cell averages over a flat bed."""
     _check_gravity(gravity)
