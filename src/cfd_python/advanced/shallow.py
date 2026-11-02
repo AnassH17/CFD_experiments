@@ -73,8 +73,8 @@ def hydrostatic_flux(left, right, bed_left, bed_right, gravity=9.81):
     return left_flux, right_flux
 
 
-def solve(grid, initial, duration, *, gravity=9.81, boundary="wall", cfl=0.45):
-    """Evolve shallow-water cell averages over a flat bed."""
+def solve(grid, initial, duration, *, gravity=9.81, boundary="wall", bed=None, cfl=0.45):
+    """Evolve shallow-water cell averages over a flat or variable bed."""
     _check_gravity(gravity)
     initial = np.asarray(initial, dtype=float)
     if initial.shape != (2, grid.cells):
@@ -84,6 +84,12 @@ def solve(grid, initial, duration, *, gravity=9.81, boundary="wall", cfl=0.45):
         raise ValueError("use cfl <= 0.5 for shallow water")
     if boundary not in ("wall", "outflow", "periodic"):
         raise ValueError("unsupported shallow-water boundary")
+    padded_bed = None
+    if bed is not None:
+        bed = np.asarray(bed, dtype=float)
+        if bed.shape != (grid.cells,) or not np.isfinite(bed).all():
+            raise ValueError("bed elevations must be finite and match the grid")
+        padded_bed = ghost_cells(bed, "outflow" if boundary == "wall" else boundary)
 
     def rate(q):
         h, u = primitive(q)
@@ -91,8 +97,11 @@ def solve(grid, initial, duration, *, gravity=9.81, boundary="wall", cfl=0.45):
 
     def tendency(q):
         padded = ghost_cells(q, boundary, odd_component=1)
-        flux = interface_flux(padded[:, :-1], padded[:, 1:], gravity)
-        return -flux_divergence(flux, grid.dx)
+        left, right = padded[:, :-1], padded[:, 1:]
+        if padded_bed is None:
+            return -flux_divergence(interface_flux(left, right, gravity), grid.dx)
+        flux_l, flux_r = hydrostatic_flux(left, right, padded_bed[:-1], padded_bed[1:], gravity)
+        return -(flux_l[:, 1:] - flux_r[:, :-1]) / grid.dx
 
     result = integrate(initial, duration, cfl, rate, tendency, forward_euler)
     primitive(result.values)
