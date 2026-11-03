@@ -40,3 +40,23 @@ def test_dam_break_wets_dry_cells_and_balances_mass_in_sealed_tank():
     assert h.min() >= 0
     assert h[(grid.centers > 0) & (grid.centers < 0.23)].min() > 0.02
     assert grid.dx * h.sum() == pytest.approx(grid.dx * depth.sum(), abs=2e-14)
+
+
+def test_hydrostatic_reconstruction_preserves_a_lake_at_rest_with_dry_island():
+    from cfd_python.advanced.grid import LineGrid
+
+    grid = LineGrid(90)
+    bed = np.where(grid.centers > 0.7, 0.9, 0.3 * np.sin(2 * np.pi * grid.centers))
+    initial = shallow.conservative(np.maximum(0.6 - bed, 0), 0)
+    result = shallow.solve(grid, initial, 0.4, gravity=1, bed=bed).values
+    np.testing.assert_allclose(result, initial, atol=2e-14)
+
+
+def test_constant_bed_reduces_to_flat_channel_discretization():
+    from cfd_python.advanced.grid import LineGrid
+
+    grid = LineGrid(40)
+    state = shallow.conservative(1 + 0.15 * np.cos(2 * np.pi * grid.centers), 0.2)
+    flat = shallow.solve(grid, state, 0.15, boundary="periodic").values
+    lifted = shallow.solve(grid, state, 0.15, boundary="periodic", bed=np.full(grid.cells, 3.0)).values
+    np.testing.assert_allclose(flat, lifted, atol=1e-14)
