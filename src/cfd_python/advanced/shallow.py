@@ -106,3 +106,21 @@ def solve(grid, initial, duration, *, gravity=9.81, boundary="wall", bed=None, c
     result = integrate(initial, duration, cfl, rate, tendency, forward_euler)
     primitive(result.values)
     return result
+
+
+def dry_dam_reference(x, time, *, depth=1.0, gravity=9.81):
+    """Ritter's flat-bed solution for stationary water to the left of x=0."""
+    _check_gravity(gravity)
+    if not isfinite(depth) or depth <= 0 or not isfinite(time) or time < 0:
+        raise ValueError("depth must be positive and time nonnegative")
+    x = np.asarray(x, dtype=float)
+    if not np.isfinite(x).all():
+        raise ValueError("locations must be finite")
+    if time == 0:
+        return np.stack((np.where(x < 0, depth, 0), np.zeros_like(x)))
+    speed = np.sqrt(gravity * depth)
+    xi = x / time
+    fan = (xi > -speed) & (xi < 2 * speed)
+    wave_depth = (np.clip(2 * speed - xi, 0, 3 * speed)**2) / (9 * gravity)
+    u = np.where(fan, 2 * (speed + xi) / 3, 0)
+    return np.stack((wave_depth, u))
