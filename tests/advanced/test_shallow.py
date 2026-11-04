@@ -60,3 +60,23 @@ def test_constant_bed_reduces_to_flat_channel_discretization():
     flat = shallow.solve(grid, state, 0.15, boundary="periodic").values
     lifted = shallow.solve(grid, state, 0.15, boundary="periodic", bed=np.full(grid.cells, 3.0)).values
     np.testing.assert_allclose(flat, lifted, atol=1e-14)
+
+
+def test_ritter_profile_resolves_the_fan_head_and_wet_front():
+    h, u = shallow.dry_dam_reference([-2, -1, 0, 1, 2, 3], 1, gravity=1)
+    np.testing.assert_allclose(h, [1, 1, 4 / 9, 1 / 9, 0, 0])
+    np.testing.assert_allclose(u, [0, 0, 2 / 3, 4 / 3, 0, 0])
+
+
+def test_dry_dam_height_converges_towards_analytical_solution():
+    from cfd_python.advanced.grid import LineGrid
+
+    def error(n):
+        grid = LineGrid(n, -1, 1)
+        depth = np.where(grid.centers < 0, 1.0, 0)
+        state = shallow.conservative(depth, 0)
+        h = shallow.solve(grid, state, 0.2, gravity=1).values[0]
+        exact = shallow.dry_dam_reference(grid.centers, 0.2, gravity=1)[0]
+        return np.mean(np.abs(h - exact))
+
+    assert error(240) < 0.7 * error(120)
