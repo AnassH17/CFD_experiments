@@ -80,3 +80,24 @@ condition before steep gradients become under-resolved.
 
 **Try it.** Increase the viscosity and measure the peak-to-peak change in
 each component. Repeat on a finer grid to see the effect of upwind smearing.
+
+## 09 · Laplace equation
+
+For $\nabla^2 q = 0$, prescribed edge values determine the entire field.
+The centered five-point stencil reproduces $q = 1 + x - 2y + xy$ on a
+rectangular grid to floating-point accuracy.
+
+**Try it.** Raise the value on one edge and inspect the new contours.
+Set all edges to the same constant and verify that the interior is constant.
+
+## 10 · Poisson equation
+
+For $\nabla^2 q = f$, edge values contribute to the right-hand side of the
+interior equations. The discrete sine basis diagonalizes the remaining
+zero-boundary Laplacian, so the code divides each transformed source mode
+by its negative eigenvalue.
+
+**Try it.** Use $q=\sin(\pi x)\sin(\pi y)$ and
+$f=-2\pi^2 q$. Double the number of intervals on each axis. Verify that the
+maximum solution error falls by roughly four while the discrete residual
+stays close to floating-point roundoff.
