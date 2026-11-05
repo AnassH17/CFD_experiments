@@ -43,3 +43,21 @@ class PeriodicBox:
         kx = 2 * pi * np.fft.fftfreq(self.nx, self.dx)
         ky = 2 * pi * np.fft.fftfreq(self.ny, self.dy)
         return kx[None, :], ky[:, None]
+
+
+def _field(box, field):
+    field = np.asarray(field, dtype=float)
+    if field.shape != box.shape or not np.isfinite(field).all():
+        raise ValueError("field must be finite and match the periodic box")
+    return field
+
+
+def _inverse(modes):
+    return np.fft.ifft2(modes).real
+
+
+def derivatives(box, field):
+    """Return first Fourier derivatives along x and y."""
+    modes = np.fft.fft2(_field(box, field))
+    kx, ky = box.wave_numbers
+    return _inverse(1j * kx * modes), _inverse(1j * ky * modes)
