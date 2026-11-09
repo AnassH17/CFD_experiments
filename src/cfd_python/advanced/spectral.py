@@ -61,3 +61,28 @@ def derivatives(box, field):
     modes = np.fft.fft2(_field(box, field))
     kx, ky = box.wave_numbers
     return _inverse(1j * kx * modes), _inverse(1j * ky * modes)
+
+
+def _vorticity(box, vorticity):
+    values = _field(box, vorticity)
+    tolerance = 1e-12 * max(np.max(np.abs(values)), 1.0)
+    if abs(values.mean()) > tolerance:
+        raise ValueError("periodic vorticity must have zero mean")
+    return values - values.mean()
+
+
+def _velocity(modes, kx, ky, squared):
+    psi = np.divide(modes, squared, out=np.zeros_like(modes), where=squared > 0)
+    return _inverse(1j * ky * psi), _inverse(-1j * kx * psi)
+
+
+def velocity_from_vorticity(box, vorticity):
+    """Invert the periodic streamfunction Poisson equation for zero-mean velocity."""
+    kx, ky = box.wave_numbers
+    # Odd derivatives of real, even-length Nyquist modes vanish at every node.
+    modes = np.fft.fft2(_vorticity(box, vorticity))
+    if box.nx % 2 == 0:
+        modes[:, box.nx // 2] = 0
+    if box.ny % 2 == 0:
+        modes[box.ny // 2, :] = 0
+    return _velocity(modes, kx, ky, kx**2 + ky**2)
