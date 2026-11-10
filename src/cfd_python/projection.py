@@ -5,6 +5,8 @@ import math
 from numbers import Integral
 
 import numpy as np
+from scipy.sparse import diags, eye, kron
+from scipy.sparse.linalg import factorized
 
 
 @dataclass(frozen=True)
@@ -70,3 +72,44 @@ class MACGrid:
         left = u if self.periodic_x else u[:, :-1]
         right = np.roll(u, -1, axis=1) if self.periodic_x else u[:, 1:]
         return (left + right) / 2, (v[:-1] + v[1:]) / 2
+
+
+def _pressure_laplacian_1d(size, spacing, periodic):
+    neighbors = np.ones(size - 1)
+    matrix = diags((neighbors, -2 * np.ones(size), neighbors), (-1, 0, 1), format="lil")
+    if periodic:
+        matrix[0, -1] = matrix[-1, 0] = 1
+    else:
+        matrix[0, 0] = matrix[-1, -1] = -1
+    return matrix.tocsc() / spacing**2
+
+
+class PressureProjector:
+    """Remove cell divergence using a reusable sparse pressure solve."""
+
+    def __init__(self, grid):
+        self.grid = grid
+        x = _pressure_laplacian_1d(grid.nx, grid.dx, grid.periodic_x)
+        y = _pressure_laplacian_1d(grid.ny, grid.dy, False)
+        operator = kron(eye(grid.ny), x) + kron(y, eye(grid.nx))
+        # Fix one pressure value to remove the constant null mode.
+        self._solve = factorized(operator.tocsc()[1:, 1:])
+
+    def project(self, u, v, dt=1.0):
+        """Return corrected face velocities and zero-mean kinematic pressure."""
+        if not math.isfinite(dt) or dt <= 0:
+            raise ValueError("dt must be finite and positive")
+        u, v = np.asarray(u, dtype=float), np.asarray(v, dtype=float)
+        source = self.grid.divergence(u, v) / dt
+        if not (np.isfinite(u).all() and np.isfinite(v).all()):
+            raise ValueError("velocity must be finite")
+        if np.any(v[[0, -1]]) or (not self.grid.periodic_x and np.any(u[:, [0, -1]])):
+            raise ValueError("wall-normal velocity must be zero")
+
+        source -= source.mean()
+        pressure = np.zeros(source.size)
+        pressure[1:] = self._solve(source.ravel()[1:])
+        pressure = pressure.reshape(source.shape)
+        pressure -= pressure.mean()
+        gx, gy = self.grid.gradient(pressure)
+        return u - dt * gx, v - dt * gy, pressure
