@@ -30,3 +30,12 @@ def test_periodic_streamfunction_requires_zero_mean_vorticity():
     box = spectral.PeriodicBox(8, 8)
     with pytest.raises(ValueError, match="zero mean"):
         spectral.velocity_from_vorticity(box, np.ones(box.shape))
+
+
+def test_dealiasing_excludes_modes_that_fold_back_onto_retained_modes():
+    box = spectral.PeriodicBox(12, 14)
+    keep = spectral.dealias_mask(box)
+    assert keep[4, 3] and keep[-4, -3]
+    assert not keep[0, 4]
+    assert not keep[-5, 0]
+    assert not keep[0, box.nx // 2]

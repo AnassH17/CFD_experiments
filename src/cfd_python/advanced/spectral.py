@@ -86,3 +86,10 @@ def velocity_from_vorticity(box, vorticity):
     if box.ny % 2 == 0:
         modes[box.ny // 2, :] = 0
     return _velocity(modes, kx, ky, kx**2 + ky**2)
+
+
+def dealias_mask(box):
+    """Keep wave indices strictly below one third of each axis length."""
+    mx = np.rint(box.nx * np.fft.fftfreq(box.nx))
+    my = np.rint(box.ny * np.fft.fftfreq(box.ny))
+    return (3 * np.abs(mx) < box.nx) & (3 * np.abs(my[:, None]) < box.ny)
