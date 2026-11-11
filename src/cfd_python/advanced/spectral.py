@@ -6,6 +6,8 @@ from numbers import Integral
 
 import numpy as np
 
+from .explicit import integrate, ssp_rk3
+
 
 @dataclass(frozen=True)
 class PeriodicBox:
@@ -93,3 +95,41 @@ def dealias_mask(box):
     mx = np.rint(box.nx * np.fft.fftfreq(box.nx))
     my = np.rint(box.ny * np.fft.fftfreq(box.ny))
     return (3 * np.abs(mx) < box.nx) & (3 * np.abs(my[:, None]) < box.ny)
+
+
+@dataclass(frozen=True)
+class VorticityFlow:
+    vorticity: np.ndarray
+    u: np.ndarray
+    v: np.ndarray
+    time: float
+    steps: int
+
+
+def solve(box, initial, duration, *, viscosity=0.01, cfl=0.35):
+    """Advance the dealiased 2D Navier–Stokes vorticity equation with SSPRK3."""
+    if not isfinite(viscosity) or viscosity < 0:
+        raise ValueError("viscosity must be finite and nonnegative")
+    if cfl > 0.5:
+        raise ValueError("use cfl <= 0.5 with spectral advection")
+    kx, ky = box.wave_numbers
+    squared = kx**2 + ky**2
+    keep = dealias_mask(box)
+    initial_modes = np.fft.fft2(_vorticity(box, initial)) * keep
+    initial_modes[0, 0] = 0
+    diffusion_rate = viscosity * np.max(squared[keep])
+
+    def rate(modes):
+        u, v = _velocity(modes, kx, ky, squared)
+        return np.max(np.abs(u)) / box.dx + np.max(np.abs(v)) / box.dy + diffusion_rate
+
+    def tendency(modes):
+        u, v = _velocity(modes, kx, ky, squared)
+        wx, wy = _inverse(1j * kx * modes), _inverse(1j * ky * modes)
+        convection = np.fft.fft2(u * wx + v * wy) * keep
+        convection[0, 0] = 0
+        return -convection - viscosity * squared * modes
+
+    result = integrate(initial_modes, duration, cfl, rate, tendency, ssp_rk3)
+    u, v = _velocity(result.values, kx, ky, squared)
+    return VorticityFlow(_inverse(result.values), u, v, result.time, result.steps)
