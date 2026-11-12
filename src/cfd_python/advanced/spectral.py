@@ -133,3 +133,18 @@ def solve(box, initial, duration, *, viscosity=0.01, cfl=0.35):
     result = integrate(initial_modes, duration, cfl, rate, tendency, ssp_rk3)
     u, v = _velocity(result.values, kx, ky, squared)
     return VorticityFlow(_inverse(result.values), u, v, result.time, result.steps)
+
+
+def taylor_green(box, time=0.0, viscosity=0.01):
+    """Return a single decaying streamfunction mode and its exact velocity."""
+    if not all(isfinite(q) and q >= 0 for q in (time, viscosity)):
+        raise ValueError("time and viscosity must be finite and nonnegative")
+    x, y = box.coordinates
+    kx, ky = 2 * pi / box.lx, 2 * pi / box.ly
+    xx, yy = kx * x[None, :], ky * y[:, None]
+    squared = kx**2 + ky**2
+    decay = np.exp(-viscosity * squared * time)
+    u = decay * ky * np.sin(xx) * np.cos(yy)
+    v = -decay * kx * np.cos(xx) * np.sin(yy)
+    omega = decay * squared * np.sin(xx) * np.sin(yy)
+    return VorticityFlow(omega, u, v, time, 0)
