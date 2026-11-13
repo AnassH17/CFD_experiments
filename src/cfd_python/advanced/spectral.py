@@ -148,3 +148,24 @@ def taylor_green(box, time=0.0, viscosity=0.01):
     v = -decay * kx * np.cos(xx) * np.sin(yy)
     omega = decay * squared * np.sin(xx) * np.sin(yy)
     return VorticityFlow(omega, u, v, time, 0)
+
+
+def invariants(flow):
+    """Return area-averaged kinetic energy, enstrophy, and vorticity."""
+    return {
+        "energy": float(np.mean(flow.u**2 + flow.v**2) / 2),
+        "enstrophy": float(np.mean(flow.vorticity**2) / 2),
+        "mean_vorticity": float(np.mean(flow.vorticity)),
+    }
+
+
+def energy_spectrum(box, u, v):
+    """Sum mode energies into shells of the fundamental wave-number width."""
+    u_hat = np.fft.fft2(_field(box, u))
+    v_hat = np.fft.fft2(_field(box, v))
+    kx, ky = box.wave_numbers
+    width = 2 * pi / max(box.lx, box.ly)
+    shell = np.rint(np.hypot(kx, ky) / width).astype(int)
+    weights = (np.abs(u_hat)**2 + np.abs(v_hat)**2) / (2 * u_hat.size**2)
+    energies = np.bincount(shell.ravel(), weights=weights.ravel())
+    return width * np.arange(energies.size), energies
