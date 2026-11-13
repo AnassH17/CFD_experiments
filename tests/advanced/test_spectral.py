@@ -61,3 +61,25 @@ def test_zero_duration_still_projects_unresolved_vorticity_out_of_the_state():
     result = spectral.solve(box, low + high, 0)
     np.testing.assert_allclose(result.vorticity, low, atol=5e-15)
     assert result.steps == 0
+
+
+def test_energy_spectrum_sums_to_mean_square_velocity_by_parseval():
+    box = spectral.PeriodicBox(21, 20)
+    flow = spectral.taylor_green(box)
+    wave_numbers, energy = spectral.energy_spectrum(box, flow.u, flow.v)
+    assert energy.sum() == pytest.approx(spectral.invariants(flow)["energy"])
+    assert wave_numbers[np.argmax(energy)] == 1
+    assert energy[0] == pytest.approx(0, abs=1e-15)
+
+
+def test_inviscid_nonlinear_flow_preserves_energy_and_enstrophy_approximately():
+    box = spectral.PeriodicBox(30, 30)
+    x, y = box.coordinates
+    initial = np.sin(x) * np.sin(y[:, None]) + 0.5 * np.cos(2 * x + y[:, None])
+    start = spectral.invariants(spectral.solve(box, initial, 0, viscosity=0))
+    result = spectral.solve(box, initial, 0.5, viscosity=0, cfl=0.2)
+    final = spectral.invariants(result)
+    assert np.max(np.abs(result.vorticity - initial)) > 0.02
+    assert final["energy"] == pytest.approx(start["energy"], rel=2e-6)
+    assert final["enstrophy"] == pytest.approx(start["enstrophy"], rel=1e-5)
+    assert final["mean_vorticity"] == pytest.approx(0, abs=1e-15)
