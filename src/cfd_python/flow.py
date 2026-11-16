@@ -104,3 +104,24 @@ def cavity_flow(nx=32, ny=32, *, duration=2.0, viscosity=0.02, lid_speed=1.0, cf
     """Advance a unit-square cavity from rest with a translating top wall."""
     grid = MACGrid(nx, ny)
     return _solve_flow(grid, duration, viscosity, lid_speed, 0.0, cfl)
+
+
+def channel_flow(
+    nx=16, ny=24, *, duration=12.0, viscosity=0.1, force=0.2,
+    length=2.0, height=1.0, cfl=0.8,
+):
+    """Advance a periodic channel from rest with uniform streamwise acceleration."""
+    grid = MACGrid(nx, ny, length, height, periodic_x=True)
+    return _solve_flow(grid, duration, viscosity, 0.0, force, cfl)
+
+
+def poiseuille_profile(y, height, viscosity, force):
+    """Evaluate the exact steady no-slip channel velocity at positions y."""
+    if not (math.isfinite(height) and height > 0 and math.isfinite(viscosity) and viscosity > 0):
+        raise ValueError("height and viscosity must be finite and positive")
+    positions = np.asarray(y, dtype=float)
+    if not math.isfinite(force) or not np.isfinite(positions).all():
+        raise ValueError("positions and force must be finite")
+    if np.any((positions < 0) | (positions > height)):
+        raise ValueError("positions must lie between the walls")
+    return force / (2 * viscosity) * positions * (height - positions)
