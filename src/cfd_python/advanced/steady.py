@@ -43,7 +43,15 @@ def _flux_coefficients(speed, diffusivity, spacing, scheme):
         return speed / 2 + diffusion, speed / 2 - diffusion
     if scheme == "upwind":
         return max(speed, 0) + diffusion, min(speed, 0) - diffusion
-    raise ValueError("scheme must be centered or upwind")
+    if scheme == "fitted":
+        # Bernoulli factors avoid subtracting two large convective fluxes.
+        peclet = abs(speed) * spacing / diffusivity
+        if peclet == 0:
+            downstream = diffusion
+        else:
+            downstream = abs(speed) * np.exp(-peclet) / -np.expm1(-peclet)
+        return downstream + max(speed, 0), -downstream + min(speed, 0)
+    raise ValueError("scheme must be centered, upwind, or fitted")
 
 
 def solve(grid, *, speed, diffusivity, left_value=0.0, right_value=1.0, scheme="upwind"):
