@@ -31,3 +31,13 @@ def test_upwind_suppresses_high_peclet_centered_oscillations(speed):
     assert (centered.values < 0).any() or (centered.values > 1).any()
     assert np.all((upwind.values >= 0) & (upwind.values <= 1))
     np.testing.assert_allclose(np.diff(upwind.flux), 0, atol=1e-13)
+
+
+@pytest.mark.parametrize("speed", [0.0, 0.4, -0.4, 25.0, -25.0])
+def test_exponential_fitting_recovers_exact_values_and_constant_flux(speed):
+    grid = LineGrid(25, 2, 3)
+    kwargs = {"speed": speed, "diffusivity": 0.05, "left_value": 1.1, "right_value": 2.3}
+    result = steady.solve(grid, **kwargs, scheme="fitted")
+    exact = steady.exact_profile(grid, grid.centers, **kwargs)
+    np.testing.assert_allclose(result.values, exact, atol=1e-13)
+    np.testing.assert_allclose(np.diff(result.flux), 0, atol=1e-12)
