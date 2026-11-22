@@ -31,7 +31,7 @@ def _momentum_rhs(field, west, east, south, north, u, v, grid, viscosity):
 def _provisional_velocity(grid, u, v, dt, viscosity, lid, force):
     u_next, v_next = u.copy(), v.copy()
     cell_u, cell_v = grid.cell_velocity(u, v)
-    v_on_horizontal_faces = (cell_u[:-1] + cell_u[1:]) / 2
+    u_at_v = (cell_u[:-1] + cell_u[1:]) / 2
 
     # Tangential velocities at solid walls are prescribed halfway to ghost cells.
     u_south = np.concatenate((-u[:1], u[:-1]), axis=0)
@@ -41,22 +41,22 @@ def _provisional_velocity(grid, u, v, dt, viscosity, lid, force):
         active_u = slice(None)
         u_west, u_east = np.roll(u, 1, axis=1), np.roll(u, -1, axis=1)
         v_west, v_east = np.roll(v_inside, 1, axis=1), np.roll(v_inside, -1, axis=1)
-        u_on_vertical_faces = (np.roll(cell_v, 1, axis=1) + cell_v) / 2
+        v_at_u = (np.roll(cell_v, 1, axis=1) + cell_v) / 2
     else:
         active_u = slice(1, -1)
         u_west, u_east = u[:, :-2], u[:, 2:]
         v_west = np.concatenate((-v_inside[:, :1], v_inside[:, :-1]), axis=1)
         v_east = np.concatenate((v_inside[:, 1:], -v_inside[:, -1:]), axis=1)
-        u_on_vertical_faces = (cell_v[:, :-1] + cell_v[:, 1:]) / 2
+        v_at_u = (cell_v[:, :-1] + cell_v[:, 1:]) / 2
 
     u_inside = u[:, active_u]
     u_rhs = _momentum_rhs(
         u_inside, u_west, u_east, u_south[:, active_u], u_north[:, active_u],
-        u_inside, u_on_vertical_faces, grid, viscosity,
+        u_inside, v_at_u, grid, viscosity,
     )
     v_rhs = _momentum_rhs(
         v_inside, v_west, v_east, v[:-2], v[2:],
-        v_on_horizontal_faces, v_inside, grid, viscosity,
+        u_at_v, v_inside, grid, viscosity,
     )
     u_next[:, active_u] += dt * (u_rhs + force)
     v_next[1:-1] += dt * v_rhs

@@ -101,3 +101,35 @@ by its negative eigenvalue.
 $f=-2\pi^2 q$. Double the number of intervals on each axis. Verify that the
 maximum solution error falls by roughly four while the discrete residual
 stays close to floating-point roundoff.
+
+## 11 · Lid-driven cavity
+
+The cavity advances horizontal and vertical momentum from rest. The moving
+top wall drives the fluid, and the other walls are stationary. On the MAC
+grid, pressure lives at cell centers, and velocity lives at the faces. This
+makes the discrete divergence a sum of face fluxes. A reflected ghost value
+imposes tangential wall velocity at the midpoint between the interior and
+ghost centers.
+
+The code first estimates velocity $\mathbf{u}^*$ using advection and
+viscosity. It then solves
+$\nabla^2 p = (\nabla\cdot\mathbf{u}^*)/\Delta t$ and subtracts
+$\Delta t\nabla p$ from the provisional velocity. Pressure is divided by
+density and reported with zero mean. The divergence of the face gradient
+equals the pressure Laplacian used by the projection.
+
+**Try it.** Reverse the lid and compare the resulting circulation to the
+horizontal reflection of the original flow. Check the maximum divergence as
+well as the streamline plot.
+
+## 12 · Pressure-driven channel
+
+The channel is periodic in $x$ and has no-slip walls at $y=0$ and $H$.
+A constant streamwise acceleration $g$ drives the fluid from rest. At
+steady state, $u(y)=g y(H-y)/(2\nu)$ and $v=0$. The body force represents
+the mean pressure gradient, while the pressure projection handles local
+fluctuations.
+
+**Try it.** Compare the simulated and analytical profiles. Run longer to
+reduce transient error, then refine the wall-normal grid to reduce spatial
+error.
