@@ -41,3 +41,13 @@ def test_exponential_fitting_recovers_exact_values_and_constant_flux(speed):
     exact = steady.exact_profile(grid, grid.centers, **kwargs)
     np.testing.assert_allclose(result.values, exact, atol=1e-13)
     np.testing.assert_allclose(np.diff(result.flux), 0, atol=1e-12)
+
+
+def test_centered_scheme_converges_quadratically_at_resolved_peclet_number():
+    def error(n):
+        grid = LineGrid(n)
+        kwargs = {"speed": 0.6, "diffusivity": 0.2}
+        result = steady.solve(grid, **kwargs, scheme="centered")
+        return np.max(np.abs(result.values - steady.exact_profile(grid, grid.centers, **kwargs)))
+
+    assert error(20) / error(40) == pytest.approx(4, abs=0.3)
