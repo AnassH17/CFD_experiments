@@ -48,3 +48,25 @@ def advection_order(n):
 
 
 CASES["advection-order"] = ("Upwind and limited linear advection", advection_order)
+
+
+def burgers_shock(n):
+    grid = LineGrid(n, -1, 1)
+    x = grid.centers
+    time = 0.25
+    initial = (x < 0).astype(float)
+    exact = (x < time / 2).astype(float)
+    result = scalar.burgers(grid, initial, time, boundary="outflow").values
+    return Case(
+        x, {"initial": initial, "Godunov": result, "exact": exact},
+        (("Conserved field", ("initial", "Godunov", "exact")),),
+        {
+            "time": time,
+            "shock_position": time / 2,
+            "l1_error": _l1(result, exact),
+            "mass_budget_error": float(grid.dx * np.sum(result - initial) - time / 2),
+        },
+    )
+
+
+CASES["burgers-shock"] = ("Godunov flux for a Burgers shock", burgers_shock)
