@@ -74,3 +74,52 @@ def linear_diffusion_1d(resolution):
     numerical = transport.diffusion_1d(initial, x[1], duration, diffusivity)
     exact = 1 + np.exp(-diffusivity * (4 * np.pi)**2 * duration) * mode
     return _comparison(x, initial, numerical, exact, duration)
+
+
+def _rectangular_axes(resolution):
+    return _axis(resolution), 1.5 * _axis(resolution)
+
+
+def linear_advection_2d(resolution):
+    x, y = _rectangular_axes(resolution)
+    velocity, duration = (0.6, -0.7), 0.2
+
+    def profile(x, y):
+        return np.cos(2 * np.pi * x) * np.sin(2 * np.pi * y[:, None] / 1.5)
+
+    initial = profile(x, y)
+    numerical = transport.advection_2d(initial, x[1], y[1], duration, velocity)
+    exact = profile(x - velocity[0] * duration, y - velocity[1] * duration)
+    return _comparison(x, initial, numerical, exact, duration, y=y)
+
+
+def _burger_plane(resolution, viscosity):
+    x, y = _rectangular_axes(resolution)
+    xx, yy = np.meshgrid(x, y)
+    u = 0.4 + 0.3 * np.sin(2 * np.pi * xx) * np.cos(2 * np.pi * yy / 1.5)
+    v = -0.2 + 0.3 * np.cos(2 * np.pi * xx) * np.sin(2 * np.pi * yy / 1.5)
+    duration = 0.15
+    next_u, next_v = transport.burgers_2d(u, v, x[1], y[1], duration, viscosity)
+    return Example(
+        x,
+        {"initial_u": u, "initial_v": v, "numerical_u": next_u, "numerical_v": next_v},
+        y,
+        {"time": duration, "viscosity": viscosity, "peak_speed": float(np.hypot(next_u, next_v).max())},
+    )
+
+
+def nonlinear_advection_2d(resolution):
+    return _burger_plane(resolution, viscosity=0.0)
+
+
+def viscous_burgers_2d(resolution):
+    return _burger_plane(resolution, viscosity=0.03)
+
+
+def linear_diffusion_2d(resolution):
+    x, y = _rectangular_axes(resolution)
+    diffusivity, duration = 0.05, 0.25
+    initial = np.sin(2 * np.pi * x) * np.sin(2 * np.pi * y[:, None] / 1.5)
+    numerical = transport.diffusion_2d(initial, x[1], y[1], duration, diffusivity)
+    exact = np.exp(-diffusivity * ((2 * np.pi)**2 + (2 * np.pi / 1.5)**2) * duration) * initial
+    return _comparison(x, initial, numerical, exact, duration, y=y)
