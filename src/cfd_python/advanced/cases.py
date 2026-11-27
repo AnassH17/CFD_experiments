@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import scalar
+from . import euler, riemann, scalar
 from .grid import LineGrid, cell_averages
 
 
@@ -70,3 +70,27 @@ def burgers_shock(n):
 
 
 CASES["burgers-shock"] = ("Godunov flux for a Burgers shock", burgers_shock)
+
+
+def sod_shock_tube(n):
+    grid = LineGrid(n, -0.5, 0.5)
+    x = grid.centers
+    time = 0.16
+    left, right = (1.0, 0.0, 1.0), (0.125, 0.0, 0.1)
+    state = np.where(x < 0, euler.conserved(*left)[:, None], euler.conserved(*right)[:, None])
+    exact = riemann.sample(left, right, x / time)
+    hll = euler.primitive(euler.solve(grid, state, time, method="hll").values)
+    rusanov = euler.primitive(euler.solve(grid, state, time, method="rusanov").values)
+    fields = {}
+    panels = []
+    metrics = {"time": time}
+    for key, q_hll, q_rusanov, q_exact in zip(("density", "velocity", "pressure"), hll, rusanov, exact):
+        names = (f"HLL {key}", f"Rusanov {key}", f"exact {key}")
+        fields.update(zip(names, (q_hll, q_rusanov, q_exact)))
+        metrics[f"hll_{key}_l1_error"] = _l1(q_hll, q_exact)
+        metrics[f"rusanov_{key}_l1_error"] = _l1(q_rusanov, q_exact)
+        panels.append((key.capitalize(), names))
+    return Case(x, fields, tuple(panels), metrics)
+
+
+CASES["sod-shock-tube"] = ("Sod shock tube", sod_shock_tube)
