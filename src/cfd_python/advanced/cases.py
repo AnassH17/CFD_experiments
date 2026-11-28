@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import euler, riemann, scalar
+from . import euler, riemann, scalar, shallow
 from .grid import LineGrid, cell_averages
 
 
@@ -94,3 +94,29 @@ def sod_shock_tube(n):
 
 
 CASES["sod-shock-tube"] = ("Sod shock tube", sod_shock_tube)
+
+
+def dry_dam(n):
+    grid = LineGrid(n, -1, 1)
+    time = 0.25
+    initial = shallow.conservative(grid.centers < 0, 0)
+    result = shallow.solve(grid, initial, time, gravity=1)
+    h, u = shallow.primitive(result.values)
+    exact_h, exact_u = shallow.dry_dam_reference(grid.centers, time, gravity=1)
+    return Case(
+        grid.centers,
+        {"numerical depth": h, "exact depth": exact_h, "numerical discharge": h * u,
+         "exact discharge": exact_h * exact_u},
+        (("Depth", ("numerical depth", "exact depth")),
+         ("Discharge", ("numerical discharge", "exact discharge"))),
+        {
+            "time": time,
+            "steps": result.steps,
+            "depth_l1_error": _l1(h, exact_h),
+            "mass_change": float(grid.dx * np.sum(h - initial[0])),
+            "minimum_depth": float(h.min()),
+        },
+    )
+
+
+CASES["dry-dam"] = ("Dam break onto dry bed", dry_dam)
