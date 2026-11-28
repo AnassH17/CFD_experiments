@@ -120,3 +120,26 @@ def dry_dam(n):
 
 
 CASES["dry-dam"] = ("Dam break onto dry bed", dry_dam)
+
+
+def lake_at_rest(n):
+    grid = LineGrid(n)
+    bed = 0.15 + 0.7 * np.exp(-((grid.centers - 0.6) / 0.14)**2)
+    height, time = 0.65, 0.4
+    initial = shallow.conservative(np.maximum(height - bed, 0), 0)
+    result = shallow.solve(grid, initial, time, gravity=1, bed=bed)
+    depth, _ = shallow.primitive(result.values)
+    return Case(
+        grid.centers,
+        {"bed": bed, "surface": bed + depth, "reference level": np.full(n, height),
+         "discharge": result.values[1]},
+        (("Elevation", ("bed", "surface", "reference level")), ("Discharge", ("discharge",))),
+        {
+            "time": time,
+            "depth_linf_error": float(np.max(np.abs(depth - initial[0]))),
+            "max_discharge": float(np.max(np.abs(result.values[1]))),
+        },
+    )
+
+
+CASES["lake-at-rest"] = ("Lake at rest around a dry island", lake_at_rest)
