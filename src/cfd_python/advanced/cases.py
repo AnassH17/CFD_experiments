@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import euler, riemann, scalar, shallow
+from . import euler, riemann, scalar, shallow, spectral
 from .grid import LineGrid, cell_averages
 
 
@@ -143,3 +143,26 @@ def lake_at_rest(n):
 
 
 CASES["lake-at-rest"] = ("Lake at rest around a dry island", lake_at_rest)
+
+
+def taylor_green(n):
+    box = spectral.PeriodicBox(n, n)
+    x, y = box.coordinates
+    viscosity, time = 0.06, 1.0
+    exact = spectral.taylor_green(box, time, viscosity)
+    initial = spectral.taylor_green(box)
+    observed = spectral.solve(box, initial.vorticity, time, viscosity=viscosity)
+    return Case(
+        x, {"numerical": observed.vorticity, "exact": exact.vorticity},
+        (("Vorticity", ("numerical", "exact")),),
+        {
+            "time": time,
+            "steps": observed.steps,
+            "vorticity_linf_error": float(np.max(np.abs(observed.vorticity - exact.vorticity))),
+            "energy": spectral.invariants(observed)["energy"],
+        },
+        y,
+    )
+
+
+CASES["taylor-green"] = ("Viscous Taylor–Green vortex", taylor_green)
