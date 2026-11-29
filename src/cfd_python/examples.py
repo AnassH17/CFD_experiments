@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import transport
+from . import elliptic, flow, transport
 
 
 @dataclass(frozen=True)
@@ -123,3 +123,79 @@ def linear_diffusion_2d(resolution):
     numerical = transport.diffusion_2d(initial, x[1], y[1], duration, diffusivity)
     exact = np.exp(-diffusivity * ((2 * np.pi)**2 + (2 * np.pi / 1.5)**2) * duration) * initial
     return _comparison(x, initial, numerical, exact, duration, y=y)
+
+
+def laplace_equation(resolution):
+    x = np.linspace(0, 1, resolution + 1)
+    y = np.linspace(0, 1.5, resolution + 1)
+    exact = 1 + x - y[:, None] + x * y[:, None]
+    numerical = elliptic.solve_laplace(exact, x[1], y[1])
+    residual = elliptic.laplacian(numerical, x[1], y[1])
+    return _elliptic_example(x, y, numerical, exact, residual)
+
+
+def poisson_equation(resolution):
+    x = y = np.linspace(0, 1, resolution + 1)
+    exact = np.outer(np.sin(np.pi * y), np.sin(np.pi * x))
+    source = -2 * np.pi**2 * exact
+    numerical = elliptic.solve_poisson(source, x[1], y[1])
+    residual = elliptic.laplacian(numerical, x[1], y[1]) - source[1:-1, 1:-1]
+    return _elliptic_example(x, y, numerical, exact, residual)
+
+
+def _elliptic_example(x, y, numerical, exact, residual):
+    return Example(
+        x,
+        {"numerical": numerical, "exact": exact},
+        y,
+        {
+            "linf_error": float(np.max(np.abs(numerical - exact))),
+            "linf_residual": float(np.max(np.abs(residual))),
+        },
+    )
+
+
+def _flow_metrics(result):
+    divergence = result.grid.divergence(result.u, result.v)
+    return {
+        "time": result.time,
+        "steps": result.steps,
+        "linf_divergence": float(np.max(np.abs(divergence))),
+    }
+
+
+def lid_driven_cavity(resolution):
+    result = flow.cavity_flow(resolution, resolution)
+    x, y = result.grid.centers
+    u, v = result.grid.cell_velocity(result.u, result.v)
+    return Example(
+        x, {"speed": np.hypot(u, v), "pressure": result.pressure, "u": u, "v": v},
+        y, _flow_metrics(result), streamlines=True,
+    )
+
+
+def pressure_driven_channel(resolution):
+    result = flow.channel_flow(max(8, resolution // 2), resolution)
+    _, y = result.grid.centers
+    u, _ = result.grid.cell_velocity(result.u, result.v)
+    numerical = u.mean(axis=1)
+    exact = flow.poiseuille_profile(y, result.grid.ly, viscosity=0.1, force=0.2)
+    metrics = _flow_metrics(result)
+    metrics["linf_error"] = float(np.max(np.abs(numerical - exact)))
+    return Example(y, {"numerical": numerical, "exact": exact}, metrics=metrics)
+
+
+LESSONS = {
+    "01-advection-1d": ("Linear advection in 1D", linear_advection_1d),
+    "02-nonlinear-1d": ("Nonlinear convection in 1D", nonlinear_advection_1d),
+    "03-diffusion-1d": ("Diffusion in 1D", linear_diffusion_1d),
+    "04-burgers-1d": ("Viscous Burgers in 1D", viscous_burgers_1d),
+    "05-advection-2d": ("Linear advection in 2D", linear_advection_2d),
+    "06-nonlinear-2d": ("Nonlinear convection in 2D", nonlinear_advection_2d),
+    "07-diffusion-2d": ("Diffusion in 2D", linear_diffusion_2d),
+    "08-burgers-2d": ("Viscous Burgers in 2D", viscous_burgers_2d),
+    "09-laplace": ("Laplace equation", laplace_equation),
+    "10-poisson": ("Poisson equation", poisson_equation),
+    "11-cavity": ("Lid-driven cavity", lid_driven_cavity),
+    "12-channel": ("Pressure-driven channel", pressure_driven_channel),
+}
