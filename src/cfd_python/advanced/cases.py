@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import euler, riemann, scalar, shallow, spectral
+from . import euler, riemann, scalar, shallow, spectral, steady
 from .grid import LineGrid, cell_averages
 
 
@@ -190,3 +190,21 @@ def periodic_vortices(n):
 
 
 CASES["periodic-vortices"] = ("Nonlinear inviscid periodic vortices", periodic_vortices)
+
+
+def boundary_layer(n):
+    grid = LineGrid(n)
+    x = grid.centers
+    speed, diffusivity = 1.0, 0.005
+    exact = steady.exact_profile(grid, x, speed=speed, diffusivity=diffusivity)
+    fields = {"exact": exact}
+    metrics = {}
+    for scheme in ("centered", "upwind", "fitted"):
+        result = steady.solve(grid, speed=speed, diffusivity=diffusivity, scheme=scheme)
+        fields[scheme] = result.values
+        metrics[f"{scheme}_linf_error"] = float(np.max(np.abs(result.values - exact)))
+        metrics["cell_peclet"] = result.cell_peclet
+    return Case(x, fields, (("Scalar", ("centered", "upwind", "fitted", "exact")),), metrics)
+
+
+CASES["boundary-layer"] = ("Steady advection–diffusion boundary layer", boundary_layer)
