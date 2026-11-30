@@ -44,3 +44,14 @@ def cell_averages(grid, profile, *, quadrature=4):
     if not np.isfinite(values).all():
         raise ValueError("profile must be finite")
     return (values @ weights) / 2
+
+
+def step_averages(grid, jump, left, right):
+    """Average two constant states separated by a discontinuity at jump."""
+    if not isfinite(jump):
+        raise ValueError("jump location must be finite")
+    left, right = np.broadcast_arrays(np.asarray(left, dtype=float), np.asarray(right, dtype=float))
+    if not (np.isfinite(left).all() and np.isfinite(right).all()):
+        raise ValueError("step states must be finite")
+    fraction = np.clip((jump - grid.faces[:-1]) / grid.dx, 0, 1)
+    return fraction * left[..., None] + (1 - fraction) * right[..., None]

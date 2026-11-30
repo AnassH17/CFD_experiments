@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import euler, riemann, scalar, shallow, spectral, steady
-from .grid import LineGrid, cell_averages
+from .grid import LineGrid, cell_averages, step_averages
 
 
 @dataclass(frozen=True)
@@ -54,8 +54,8 @@ def burgers_shock(n):
     grid = LineGrid(n, -1, 1)
     x = grid.centers
     time = 0.25
-    initial = (x < 0).astype(float)
-    exact = (x < time / 2).astype(float)
+    initial = step_averages(grid, 0, 1, 0)
+    exact = step_averages(grid, time / 2, 1, 0)
     result = scalar.burgers(grid, initial, time, boundary="outflow").values
     return Case(
         x, {"initial": initial, "Godunov": result, "exact": exact},
@@ -77,7 +77,7 @@ def sod_shock_tube(n):
     x = grid.centers
     time = 0.16
     left, right = (1.0, 0.0, 1.0), (0.125, 0.0, 0.1)
-    state = np.where(x < 0, euler.conserved(*left)[:, None], euler.conserved(*right)[:, None])
+    state = step_averages(grid, 0, euler.conserved(*left), euler.conserved(*right))
     exact = riemann.sample(left, right, x / time)
     hll = euler.primitive(euler.solve(grid, state, time, method="hll").values)
     rusanov = euler.primitive(euler.solve(grid, state, time, method="rusanov").values)
@@ -99,7 +99,7 @@ CASES["sod-shock-tube"] = ("Sod shock tube", sod_shock_tube)
 def dry_dam(n):
     grid = LineGrid(n, -1, 1)
     time = 0.25
-    initial = shallow.conservative(grid.centers < 0, 0)
+    initial = shallow.conservative(step_averages(grid, 0, 1, 0), 0)
     result = shallow.solve(grid, initial, time, gravity=1)
     h, u = shallow.primitive(result.values)
     exact_h, exact_u = shallow.dry_dam_reference(grid.centers, time, gravity=1)

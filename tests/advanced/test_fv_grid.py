@@ -45,3 +45,12 @@ def test_hll_reduces_to_the_upstream_flux_in_supersonic_regions():
     right = np.array([2.0, 1.0, 0.0])
     result = hll_flux(left, right, 2 * left, 2 * right, [1, -3, 0], [3, -1, 0])
     np.testing.assert_array_equal(result, [6, 2, 0])
+
+
+def test_step_cell_averages_conserve_the_integral_through_a_cut_cell():
+    from cfd_python.advanced.grid import step_averages
+
+    grid = LineGrid(21, -1, 1)
+    averages = step_averages(grid, 0, [2, 1], [4, -1])
+    np.testing.assert_allclose(averages[:, 10], [3, 0], atol=1e-14)
+    np.testing.assert_allclose(grid.dx * averages.sum(axis=1), [6, 0], atol=1e-14)
