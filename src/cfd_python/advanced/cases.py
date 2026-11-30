@@ -166,3 +166,27 @@ def taylor_green(n):
 
 
 CASES["taylor-green"] = ("Viscous Taylor–Green vortex", taylor_green)
+
+
+def periodic_vortices(n):
+    box = spectral.PeriodicBox(n, n)
+    x, y = box.coordinates
+    initial = np.sin(x) * np.sin(y[:, None]) + 0.75 * np.cos(2 * x + y[:, None])
+    time = 1.5
+    start = spectral.solve(box, initial, 0, viscosity=0)
+    end = spectral.solve(box, initial, time, viscosity=0)
+    initial_stats, final_stats = spectral.invariants(start), spectral.invariants(end)
+    return Case(
+        x, {"initial": start.vorticity, "evolved": end.vorticity},
+        (("Vorticity", ("initial", "evolved")),),
+        {
+            "time": time,
+            "steps": end.steps,
+            "energy_change": final_stats["energy"] - initial_stats["energy"],
+            "enstrophy_change": final_stats["enstrophy"] - initial_stats["enstrophy"],
+        },
+        y,
+    )
+
+
+CASES["periodic-vortices"] = ("Nonlinear inviscid periodic vortices", periodic_vortices)
