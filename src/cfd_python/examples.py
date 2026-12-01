@@ -14,6 +14,8 @@ class Example:
     y: np.ndarray | None = None
     metrics: dict[str, float | int] = field(default_factory=dict)
     streamlines: bool = False
+    line_axis: str = "x"
+    line_quantity: str = "q"
 
 
 def _comparison(x, initial, numerical, exact, duration, *, y=None):
@@ -182,7 +184,10 @@ def pressure_driven_channel(resolution):
     exact = flow.poiseuille_profile(y, result.grid.ly, viscosity=0.1, force=0.2)
     metrics = _flow_metrics(result)
     metrics["linf_error"] = float(np.max(np.abs(numerical - exact)))
-    return Example(y, {"numerical": numerical, "exact": exact}, metrics=metrics)
+    return Example(
+        y, {"numerical": numerical, "exact": exact}, metrics=metrics,
+        line_axis="Wall-normal position y", line_quantity="Streamwise velocity u",
+    )
 
 
 LESSONS = {

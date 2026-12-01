@@ -45,6 +45,7 @@ def _parser():
     run.add_argument("lesson", choices=(*LESSONS, "all"))
     run.add_argument("--resolution", type=_resolution, default=32)
     run.add_argument("--out", type=Path, default=Path("results"))
+    run.add_argument("--no-plots", action="store_true", help="write arrays and metrics only")
     return parser
 
 
@@ -57,7 +58,11 @@ def main(argv=None):
 
     names = LESSONS if args.lesson == "all" else (args.lesson,)
     for name in names:
-        _, folder = _save_lesson(name, args.resolution, args.out)
+        example, folder = _save_lesson(name, args.resolution, args.out)
+        if not args.no_plots:
+            from .plotting import save_figure
+
+            save_figure(example, LESSONS[name][0], folder / "solution.png")
         print(f"{name:<18} {folder}")
 
 
