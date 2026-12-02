@@ -24,6 +24,7 @@ def _parser():
     run.add_argument("case", choices=(*CASES, "all"))
     run.add_argument("--resolution", type=_resolution, default=64)
     run.add_argument("--out", type=Path, default=Path("results/advanced"))
+    run.add_argument("--no-plots", action="store_true", help="write arrays and metrics only")
     return parser
 
 
@@ -52,6 +53,10 @@ def main(argv=None):
         title, model = CASES[name]
         case = model(args.resolution)
         folder = _save_case(name, title, case, args.resolution, args.out)
+        if not args.no_plots:
+            from .figures import save_figure
+
+            save_figure(case, title, folder / "solution.png")
         print(f"{name:<20} {folder}")
 
 
