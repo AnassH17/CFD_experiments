@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from .examples import LESSONS
+from .verification import STUDY_LESSONS, convergence_study
 
 
 def _resolution(value):
@@ -31,10 +32,13 @@ def _save_lesson(name, resolution, destination):
         "resolution": resolution,
         "metrics": example.metrics,
     }
-    (folder / "metrics.json").write_text(
-        json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8"
-    )
+    _save_json(folder / "metrics.json", report)
     return example, folder
+
+
+def _save_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
 def _parser():
@@ -46,14 +50,33 @@ def _parser():
     run.add_argument("--resolution", type=_resolution, default=32)
     run.add_argument("--out", type=Path, default=Path("results"))
     run.add_argument("--no-plots", action="store_true", help="write arrays and metrics only")
+    study = commands.add_parser("study", help="measure convergence against an exact solution")
+    study.add_argument("lesson", choices=STUDY_LESSONS)
+    study.add_argument("--resolutions", type=_resolution, nargs="+", default=[16, 32, 64])
+    study.add_argument("--out", type=Path, help="optionally save the convergence table as JSON")
     return parser
 
 
 def main(argv=None):
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
     if args.command == "list":
         for name, (title, _) in LESSONS.items():
             print(f"{name:<18} {title}")
+        return
+
+    if args.command == "study":
+        try:
+            rows = convergence_study(args.lesson, args.resolutions)
+        except ValueError as error:
+            parser.error(str(error))
+        print(f"{'Resolution':>10} {'Max error':>13} {'Order':>8}")
+        for row in rows:
+            order = row["observed_order"]
+            order_text = "" if order is None else f"{order:.3f}"
+            print(f"{row['resolution']:>10} {row['linf_error']:>13.6e} {order_text:>8}")
+        if args.out:
+            _save_json(args.out, {"lesson": args.lesson, "results": rows})
         return
 
     names = LESSONS if args.lesson == "all" else (args.lesson,)
