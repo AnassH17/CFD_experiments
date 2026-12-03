@@ -47,3 +47,21 @@ and velocity across the contact discontinuity and samples the nonlinear waves.
 3. Use `cfd_python.advanced.euler.solve` with `boundary="wall"`. Measure the
    integrated mass and total energy before and after the wall interactions.
    Momentum can change through the wall pressure forces.
+
+## Shallow water with variable topography
+
+The state consists of water depth and discharge. Hydrostatic reconstruction
+takes the higher bed elevation at an interface and reconstructs the depths
+above it. Pressure corrections on each side balance the discrete bed force.
+The mass flux is shared across the interface. In a lake at rest, the water
+surface is level where the bed is submerged, and the discharge stays zero.
+[Audusse and colleagues on hydrostatic reconstruction](https://doi.org/10.1137/S1064827503431090)
+
+1. Run `lake-at-rest`. Inspect the bed crest, the level surface on the wet
+   sides, and the maximum absolute discharge. Raise the crest in a Python
+   experiment and repeat the balance check.
+2. Run `dry-dam` at two resolutions. Compare the simulated depth and discharge
+   to the Ritter solution and inspect the minimum depth and mass change. Use
+   depth rather than velocity to locate the wet front.
+3. Examine the solutions before waves reach the walls. The reference profile
+   describes the initial dam break on a flat bed before reflection.
