@@ -4,6 +4,8 @@ import math
 
 import numpy as np
 
+from .timestepping import bounded_step
+
 
 def _field(values, ndim):
     field = np.array(values, dtype=float, copy=True)
@@ -32,12 +34,9 @@ def _advance(field, duration, cfl, rate, tendency):
     time = 0.0
     while time < duration:
         inverse_step = rate(field)
-        remaining = duration - time
-        step = min(remaining, cfl / inverse_step) if inverse_step else remaining
-        if time + step == time:
-            raise FloatingPointError("the stable time step is too small to advance")
+        limit = cfl / inverse_step if inverse_step else math.inf
+        step, time = bounded_step(time, duration, limit)
         field += step * tendency(field)
-        time += step
     return field
 
 

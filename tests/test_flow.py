@@ -67,3 +67,12 @@ def test_channel_handles_signed_forcing_and_zero_duration():
 def test_flow_rejects_invalid_parameters(kwargs, message):
     with pytest.raises(ValueError, match=message):
         channel_flow(**kwargs)
+
+
+def test_flow_end_time_does_not_require_a_roundoff_sized_pressure_step():
+    n, viscosity, steps = 8, 0.1, 21
+    stable_step = 0.8 / (3 * viscosity * (n**2 + n**2))
+    duration = stable_step * steps
+    flow = cavity_flow(nx=n, ny=n, duration=duration, viscosity=viscosity, lid_speed=0)
+    assert flow.steps == steps
+    assert flow.time == duration

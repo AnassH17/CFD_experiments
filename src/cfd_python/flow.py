@@ -6,6 +6,7 @@ import math
 import numpy as np
 
 from .projection import MACGrid, PressureProjector
+from .timestepping import bounded_step
 
 
 @dataclass(frozen=True)
@@ -89,13 +90,9 @@ def _solve_flow(grid, duration, viscosity, lid, force, cfl):
             + np.max(np.abs(v)) / grid.dy
             + diffusion_rate
         )
-        remaining = duration - time
-        step = min(remaining, cfl / rate)
-        if time + step == time:
-            raise FloatingPointError("the stable time step is too small to advance")
+        step, time = bounded_step(time, duration, cfl / rate)
         u_star, v_star = _provisional_velocity(grid, u, v, step, viscosity, lid, force)
         u, v, pressure = projector.project(u_star, v_star, step)
-        time += step
         steps += 1
     return FlowResult(grid, u, v, pressure, time, steps)
 
