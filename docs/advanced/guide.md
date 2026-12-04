@@ -65,3 +65,20 @@ surface is level where the bed is submerged, and the discharge stays zero.
    depth rather than velocity to locate the wet front.
 3. Examine the solutions before waves reach the walls. The reference profile
    describes the initial dam break on a flat bed before reflection.
+
+## Periodic vortices and spectral diagnostics
+
+Fourier differentiation multiplies each mode by its wave number and the
+imaginary unit. On the periodic box, the streamfunction satisfies
+$-\nabla^2\psi=\omega$ and gives $(u,v)=(\psi_y,-\psi_x)$. The solver
+truncates the high-frequency modes before evaluating nonlinear products
+and projects each product back onto the retained modes. It removes the
+constant vorticity mode and recovers a zero-mean velocity.
+
+1. Run `taylor-green` and measure the maximum vorticity error. For a single
+   mode with wave numbers $k_x,k_y$, amplitude decays as
+   $\exp[-\nu(k_x^2+k_y^2)t]$.
+2. Run `periodic-vortices` and compare the two vorticity maps. The field
+   changes even though kinetic energy and enstrophy stay nearly constant.
+3. Call `spectral.energy_spectrum(box, u, v)` for the two states. Verify
+   that the summed shell energies equal one half of the mean square speed.
