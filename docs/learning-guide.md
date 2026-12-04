@@ -133,3 +133,23 @@ fluctuations.
 **Try it.** Compare the simulated and analytical profiles. Run longer to
 reduce transient error, then refine the wall-normal grid to reduce spatial
 error.
+
+## Practice with the saved data
+
+**Separate numerical and physical diffusion.** Run lesson 02 at two
+resolutions, then do the same for lesson 04. Load each `fields.npz` and
+count the samples with $0.1 < q < 0.9$ around the descending front. Convert
+the count to a physical width using the sample spacing. Check whether each
+front width shrinks as the grid is refined.
+
+**Reproduce an observed order.** Run lesson 10 at resolutions 16, 32, and 64.
+Compute `np.max(np.abs(fields["numerical"] - fields["exact"]))` for each
+saved field. For two successive resolutions, divide the logarithm of the
+error ratio by the logarithm of the resolution ratio. Compare your numbers
+with the `study` command.
+
+**Measure steady channel flow.** In Python, call
+`channel_flow(ny=24, duration=4)` and repeat with duration 12. Average the
+streamwise velocities across $x$ and compare them to the analytical profile
+at the cell centers. After extending the time, compare resolutions 24 and 48
+to see how the error changes with spacing.
