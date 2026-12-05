@@ -82,3 +82,20 @@ constant vorticity mode and recovers a zero-mean velocity.
    changes even though kinetic energy and enstrophy stay nearly constant.
 3. Call `spectral.energy_spectrum(box, u, v)` for the two states. Verify
    that the summed shell energies equal one half of the mean square speed.
+
+## Steady advection–diffusion layers
+
+The face flux combines advection and diffusion. In steady flow it is
+constant, so the cell equations form a tridiagonal system. The cell Péclet
+number $|u|\Delta x/D$ compares advective and diffusive transport at the
+grid scale. Centered fluxes can oscillate when it exceeds two. Upwind
+fluxes stay bounded here and smear the layer. The fitted flux instead uses
+the local steady exponential solution between sample points.
+
+1. Run `boundary-layer` at resolutions 64 and 128. Inspect how the centered
+   result changes as the cell Péclet number drops through two.
+2. Repeat with negative velocity using `cfd_python.advanced.steady.solve`.
+   Confirm that the layer moves to the opposite end of the domain.
+3. Compare solution errors even when the face flux is constant to roundoff.
+   The discrete conservation check and the error against the exact layer
+   measure different properties of the scheme.
