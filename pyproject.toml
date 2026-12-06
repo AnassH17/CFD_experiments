@@ -12,6 +12,8 @@ dependencies = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.6"]
 [project.optional-dependencies]
 test = ["pytest>=7"]
 comparison = ["FiPy>=4,<5"]
+surrogate-fno = ["torch>=2.6", "h5py>=3"]
+surrogate-onnx = ["onnxruntime>=1.18"]
 
 [project.scripts]
 cfd-python = "cfd_python.__main__:main"

@@ -9,6 +9,7 @@ import numpy as np
 from .advanced.__main__ import add_commands, run_command
 from .comparison import cli as comparison_cli
 from .examples import LESSONS
+from .surrogates import cli as surrogate_cli
 from .verification import STUDY_LESSONS, convergence_study
 
 
@@ -60,12 +61,17 @@ def _parser():
     add_commands(advanced)
     comparison = commands.add_parser("compare", help="run matched cases with FiPy or OpenFOAM")
     comparison_cli.add_commands(comparison)
+    surrogate = commands.add_parser("surrogate", help="run published CFD surrogate weights")
+    surrogate_cli.add_commands(surrogate)
     return parser
 
 
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.command == "surrogate":
+        surrogate_cli.run_command(args, parser)
+        return
     if args.command == "compare":
         comparison_cli.run_command(args)
         return

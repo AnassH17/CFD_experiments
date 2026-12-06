@@ -71,6 +71,17 @@ fields, and error or agreement metrics for each grid. The
 [solver comparison guide](docs/solver-comparisons.md) covers installation
 and how to interpret the reports.
 
+## Pretrained surrogates
+
+```bash
+cfd-python surrogate list
+```
+
+Run a published PDEBench Burgers FNO, AK-Vortex cavity PINN, or Poseidon-T
+checkpoint locally and export the predictions and timing. The
+[pretrained surrogate guide](docs/pretrained-surrogates.md) links the
+published weights and describes the inputs and reference cases.
+
 The lesson sequence follows the topic progression of Barba and Forsyth's
 [CFD Python curriculum](https://doi.org/10.21105/jose.00021). This repository
 contains its own solvers, examples, and tests. The Git dates were assigned
