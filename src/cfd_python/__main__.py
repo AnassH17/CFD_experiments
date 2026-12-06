@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from .advanced.__main__ import add_commands, run_command
+from .comparison import cli as comparison_cli
 from .examples import LESSONS
 from .verification import STUDY_LESSONS, convergence_study
 
@@ -57,12 +58,17 @@ def _parser():
     study.add_argument("--out", type=Path, help="optionally save the convergence table as JSON")
     advanced = commands.add_parser("advanced", help="run the advanced CFD benchmarks")
     add_commands(advanced)
+    comparison = commands.add_parser("compare", help="run matched cases with FiPy or OpenFOAM")
+    comparison_cli.add_commands(comparison)
     return parser
 
 
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.command == "compare":
+        comparison_cli.run_command(args)
+        return
     if args.command == "advanced":
         run_command(args)
         return

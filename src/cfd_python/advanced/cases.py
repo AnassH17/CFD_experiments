@@ -15,6 +15,7 @@ class Case:
     panels: tuple[tuple[str, tuple[str, ...]], ...]
     metrics: dict[str, float | int]
     y: np.ndarray | None = None
+    line_axis: str = "x"
 
 
 def _l1(values, reference):

@@ -28,7 +28,7 @@ def _plot_lines(figure, case):
         axis.grid(alpha=0.25)
         if len(names) > 1:
             axis.legend(loc="best")
-    axes[-1].set_xlabel("x")
+    axes[-1].set_xlabel(case.line_axis)
 
 
 def _plot_fields(figure, case):

@@ -57,6 +57,20 @@ periodic spectral vortices, and steady advection–diffusion. They use their
 own case names and keep the original lesson sequence available.
 [Advanced learning guide](docs/advanced/guide.md) · [Benchmark verification](docs/advanced/verification.md)
 
+## External solver comparisons
+
+```bash
+cfd-python compare list
+cfd-python compare run fipy-boundary-layer --resolution 32 64
+cfd-python compare run openfoam-cavity --resolution 24 48
+```
+
+The comparison runner pairs FiPy's advection–diffusion solve and OpenFOAM's
+lid-driven cavity with the corresponding Python lessons. It exports plots,
+fields, and error or agreement metrics for each grid. The
+[solver comparison guide](docs/solver-comparisons.md) covers installation
+and how to interpret the reports.
+
 The lesson sequence follows the topic progression of Barba and Forsyth's
 [CFD Python curriculum](https://doi.org/10.21105/jose.00021). This repository
 contains its own solvers, examples, and tests. The Git dates were assigned
