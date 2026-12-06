@@ -40,7 +40,8 @@ The study command reports maximum error against a known solution and the
 observed convergence order. Tests also check periodic conservation, shock
 speed, discrete pressure projection, cavity recirculation, and the steady
 channel profile. These are small teaching solvers for uniform grids and
-low-Reynolds-number flow.
+low-Reynolds-number flow. See the [reference verification](docs/verification.md)
+for measured errors and convergence orders.
 
 The lesson sequence follows the topic progression of Barba and Forsyth's
 [CFD Python curriculum](https://doi.org/10.21105/jose.00021). This repository
