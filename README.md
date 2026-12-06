@@ -55,7 +55,7 @@ The eight benchmarks cover finite-volume fluxes and slope limiting,
 compressible Euler shock tubes, shallow water with wet and dry cells,
 periodic spectral vortices, and steady advection–diffusion. They use their
 own case names and keep the original lesson sequence available.
-[Advanced learning guide](docs/advanced/guide.md)
+[Advanced learning guide](docs/advanced/guide.md) · [Benchmark verification](docs/advanced/verification.md)
 
 The lesson sequence follows the topic progression of Barba and Forsyth's
 [CFD Python curriculum](https://doi.org/10.21105/jose.00021). This repository
