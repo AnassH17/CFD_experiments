@@ -73,3 +73,8 @@ def test_sod_density_agrees_with_exact_profile_and_boundary_budget(method):
     assert np.min(pressure) > 0
     change = (result - initial).sum(axis=1) * grid.dx
     np.testing.assert_allclose(change, [0, duration * 0.9, 0], atol=2e-8)
+
+
+def test_conserved_energy_uses_floating_point_for_integer_primitives():
+    state = conserved(np.array([8]), np.array([2_000_000_000]), np.array([2]))
+    assert state[2, 0] == pytest.approx(1.6e19)

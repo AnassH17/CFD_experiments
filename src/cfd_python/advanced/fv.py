@@ -77,4 +77,5 @@ def hll_flux(left, right, flux_left, flux_right, lower, upper):
     upper = np.maximum(upper, 0)
     numerator = upper * flux_left - lower * flux_right + lower * upper * (right - left)
     width = upper - lower
-    return np.divide(numerator, width, out=np.zeros_like(numerator), where=width > 0)
+    flux = np.zeros_like(numerator, dtype=np.result_type(numerator, float))
+    return np.divide(numerator, width, out=flux, where=width > 0)

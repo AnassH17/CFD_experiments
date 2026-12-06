@@ -16,7 +16,10 @@ def _check_gamma(gamma):
 def conserved(density, velocity, pressure, gamma=1.4):
     """Convert primitives to [density, momentum, total energy] per unit volume."""
     _check_gamma(gamma)
-    rho, u, p = np.broadcast_arrays(density, velocity, pressure)
+    rho, u, p = np.broadcast_arrays(
+        np.asarray(density, dtype=float), np.asarray(velocity, dtype=float),
+        np.asarray(pressure, dtype=float),
+    )
     if not all(np.isfinite(a).all() for a in (rho, u, p)) or np.any((rho <= 0) | (p <= 0)):
         raise ValueError("states must be finite with positive density and pressure")
     return np.stack((rho, rho * u, p / (gamma - 1) + rho * u**2 / 2))
@@ -94,4 +97,6 @@ def solve(grid, initial, duration, *, gamma=1.4, cfl=0.45, boundary="outflow", m
         flux = interface_flux(padded[:, :-1], padded[:, 1:], gamma=gamma, method=method)
         return -flux_divergence(flux, grid.dx)
 
-    return integrate(initial, duration, cfl, rate, tendency, forward_euler)
+    result = integrate(initial, duration, cfl, rate, tendency, forward_euler)
+    primitive(result.values, gamma)
+    return result
