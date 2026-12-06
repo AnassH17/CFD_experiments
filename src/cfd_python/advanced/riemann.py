@@ -44,7 +44,9 @@ def star_state(left, right, gamma=1.4):
         upper *= 2
         if not np.isfinite(scale * upper):
             raise FloatingPointError("could not bracket the star pressure")
-    pressure = scale * brentq(lambda p: mismatch(scale * p), 0, upper, xtol=1e-14)
+    pressure = scale * brentq(
+        lambda p: mismatch(scale * p), 0, upper, xtol=np.finfo(float).tiny, maxiter=256,
+    )
     jump_left = _pressure_wave(pressure, left, gamma)
     jump_right = _pressure_wave(pressure, right, gamma)
     velocity = (left[1] + right[1] + jump_right - jump_left) / 2

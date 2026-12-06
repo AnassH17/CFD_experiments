@@ -45,3 +45,13 @@ def test_reversing_the_tube_reflects_the_exact_solution():
     forward = sample(SOD_LEFT, SOD_RIGHT, xi)
     reverse = sample(SOD_RIGHT, SOD_LEFT, -xi)
     np.testing.assert_allclose(reverse, forward * np.array([1, -1, 1])[:, None], atol=1e-13)
+
+
+def test_near_vacuum_rare_fans_retain_a_positive_star_pressure():
+    gamma = 1.4
+    acoustic = np.sqrt(gamma)
+    speed = 0.995 * 2 * acoustic / (gamma - 1)
+    star = star_state((1, -speed, 1), (1, speed, 1), gamma)
+    expected = 0.005**(2 * gamma / (gamma - 1))
+    assert star.pressure > 0
+    assert star.pressure == pytest.approx(expected, rel=1e-10, abs=0)
