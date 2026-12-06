@@ -16,16 +16,15 @@ def _resolution(value):
     return count
 
 
-def _parser():
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
+def add_commands(parser):
+    """Attach the advanced subcommands to a standalone or parent CLI."""
+    commands = parser.add_subparsers(dest="advanced_command", required=True)
     commands.add_parser("list", help="show available benchmarks")
     run = commands.add_parser("run", help="run one benchmark or all benchmarks")
     run.add_argument("case", choices=(*CASES, "all"))
     run.add_argument("--resolution", type=_resolution, default=64)
     run.add_argument("--out", type=Path, default=Path("results/advanced"))
     run.add_argument("--no-plots", action="store_true", help="write arrays and metrics only")
-    return parser
 
 
 def _save_case(name, title, case, resolution, destination):
@@ -42,9 +41,9 @@ def _save_case(name, title, case, resolution, destination):
     return folder
 
 
-def main(argv=None):
-    args = _parser().parse_args(argv)
-    if args.command == "list":
+def run_command(args):
+    """Run the advanced command selected by the argument parser."""
+    if args.advanced_command == "list":
         for name, (title, _) in CASES.items():
             print(f"{name:<20} {title}")
         return
@@ -58,6 +57,12 @@ def main(argv=None):
 
             save_figure(case, title, folder / "solution.png")
         print(f"{name:<20} {folder}")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_commands(parser)
+    run_command(parser.parse_args(argv))
 
 
 if __name__ == "__main__":

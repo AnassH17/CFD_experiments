@@ -43,6 +43,20 @@ channel profile. These are small teaching solvers for uniform grids and
 low-Reynolds-number flow. See the [reference verification](docs/verification.md)
 for measured errors and convergence orders.
 
+## Advanced experiments
+
+```bash
+cfd-python advanced list
+cfd-python advanced run sod-shock-tube --resolution 240
+cfd-python advanced run all --out results/advanced
+```
+
+The eight benchmarks cover finite-volume fluxes and slope limiting,
+compressible Euler shock tubes, shallow water with wet and dry cells,
+periodic spectral vortices, and steady advection–diffusion. They use their
+own case names and keep the original lesson sequence available.
+[Advanced learning guide](docs/advanced/guide.md)
+
 The lesson sequence follows the topic progression of Barba and Forsyth's
 [CFD Python curriculum](https://doi.org/10.21105/jose.00021). This repository
 contains its own solvers, examples, and tests. The Git dates were assigned

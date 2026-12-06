@@ -23,3 +23,12 @@ def test_run_all_exports_reproducible_case_data(tmp_path):
 def test_line_and_field_figures_work_in_headless_mode(case, tmp_path):
     main(["run", case, "--resolution", "12", "--out", str(tmp_path)])
     assert (tmp_path / case / "solution.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_primary_cli_routes_an_advanced_case(tmp_path):
+    from cfd_python.__main__ import main as cfd_main
+
+    cfd_main(["advanced", "run", "dry-dam", "--no-plots", "--resolution", "16", "--out", str(tmp_path)])
+    report = json.loads((tmp_path / "dry-dam" / "metrics.json").read_text())
+    assert report["case"] == "dry-dam"
+    assert report["metrics"]["minimum_depth"] >= 0

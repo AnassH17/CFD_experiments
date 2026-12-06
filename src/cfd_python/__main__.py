@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .advanced.__main__ import add_commands, run_command
 from .examples import LESSONS
 from .verification import STUDY_LESSONS, convergence_study
 
@@ -54,12 +55,17 @@ def _parser():
     study.add_argument("lesson", choices=STUDY_LESSONS)
     study.add_argument("--resolutions", type=_resolution, nargs="+", default=[16, 32, 64])
     study.add_argument("--out", type=Path, help="optionally save the convergence table as JSON")
+    advanced = commands.add_parser("advanced", help="run the advanced CFD benchmarks")
+    add_commands(advanced)
     return parser
 
 
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.command == "advanced":
+        run_command(args)
+        return
     if args.command == "list":
         for name, (title, _) in LESSONS.items():
             print(f"{name:<18} {title}")
